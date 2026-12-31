@@ -10,6 +10,33 @@ linkcolor: blue
 colorlinks: true
 ---
 
+> **Correction, 31 December 2026.** This document was submitted in August 2026. A later
+> recheck of the raw results found that it wrongly described the rank effect as within
+> seed-to-seed noise on both datasets. That is true for SST-2 but not for AG News, where
+> the +0.25-point gain is more than twice the largest per-rank standard deviation. No
+> results or table values changed, and the hypothesis outcome is the same.
+>
+> Two sentences were corrected. The original wording was:
+>
+> - Section 4: "In both cases, the magnitude of the rank effect was comparable to, or
+>   smaller than, seed-to-seed standard deviation at a single rank."
+> - Section 5: "the sample size is sufficient to see that the rank effect is small relative
+>   to seed-to-seed noise on this data, but not large enough to rule out a small real effect
+>   the experiment was underpowered to detect."
+>
+> Section 5 also gave SST-2's per-rank standard deviation range as 0.0024–0.0053. Those are
+> the F1 values; the accuracy range is 0.0026–0.0048, and the text now uses it.
+>
+> The original also left out four limitations:
+>
+> - There is no head-only baseline, and the classification head is about 94% of the
+>   trainable parameters at r=1.
+> - `lora_alpha` was fixed at 16, so rank and the scaling factor `lora_alpha / r` change
+>   together.
+> - The best of 3 epochs was chosen on the same data used for the reported score.
+> - SST-2 has only 872 evaluation examples, so its 0.19-point gain is fewer than two
+>   examples on average.
+
 ## 1. Project Title & Abstract
 
 **Reproducing LoRA: Cross-Dataset Rank-Sensitivity Study**
@@ -102,8 +129,9 @@ single seed):
 over r=1 was small — **+0.19 percentage points on SST-2** and **+0.25 percentage points
 on AG News**. On SST-2 the relationship was not even monotonic (r=2 dipped slightly below
 r=1); on AG News it rose from r=1 through r=4, dipped slightly at r=8, then reached its
-maximum at r=16. In both cases, the magnitude of the rank effect was comparable to, or
-smaller than, seed-to-seed standard deviation at a single rank.
+maximum at r=16. On SST-2, the rank effect was smaller than the seed-to-seed standard
+deviation at every rank; on AG News, it was more than twice the largest per-rank standard
+deviation.
 
 **Parameter efficiency:** LoRA used **less than 1% of full fine-tuning's trainable
 parameters at every rank tested** — 630,532 params (0.50%) at r=1 rising to 1,183,492
@@ -142,7 +170,7 @@ this reflects the two tasks' different intrinsic difficulty and ceilings, not a
 statement about rank sensitivity. Second, and central to the hypothesis under test, AG
 News does **not** show stronger rank sensitivity than SST-2: its rank-to-rank accuracy
 spread (0.0025) is comparable to SST-2's (0.0027), and its per-rank seed variance is
-actually tighter (std range 0.0003–0.0009 vs. SST-2's 0.0024–0.0053).
+actually tighter (std range 0.0003–0.0009 vs. SST-2's 0.0026–0.0048).
 
 **Hypothesis outcome:** the results do **not support** the hypothesis that the more
 complex four-class AG News task requires substantially higher LoRA rank than binary
@@ -151,9 +179,10 @@ SST-2. r=1 already captures most of the achievable performance on both datasets 
 higher rank, its r=1→r=16 improvement would be expected to be markedly larger than
 SST-2's — instead it is only modestly larger (0.25 vs. 0.19 points), and both are small.
 This is reported as a cautious, descriptive finding from a three-seed experimental
-matrix, not as a definitive disproof: the sample size is sufficient to see that the rank
-effect is small relative to seed-to-seed noise on this data, but not large enough to rule
-out a small real effect the experiment was underpowered to detect.
+matrix, not as a definitive disproof: the rank effect is within seed-to-seed noise on
+SST-2 and larger than that noise, though still small, on AG News, and the sample is not
+large enough to rule out a small real effect on SST-2 that the experiment was
+underpowered to detect.
 
 **Limitations:** only three seeds per rank/dataset for the LoRA sweep; only one
 full-fine-tuning seed per dataset (no seed-based error bar on the full-FT reference);

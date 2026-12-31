@@ -93,8 +93,8 @@ Because `A` and `B` are low-rank, the number of trainable parameters they introd
 scaled by `lora_alpha / r` (following common LoRA practice) with `lora_alpha = 16` and a
 dropout of `0.1` applied to the adapter branch. The pretrained RoBERTa-base backbone
 remains frozen throughout; the only trainable parameters are the LoRA `A`/`B` matrices
-for the targeted Q/V projections, plus the (small) classification head required for each
-downstream task.
+for the targeted Q/V projections, plus the classification head required for each
+downstream task (about 593k parameters; see Section 13, item 9).
 
 This report reproduces the mechanism above and its practical parameter-efficiency
 consequences; it does not attempt to restate the original paper's derivations or
@@ -273,13 +273,13 @@ and edges upward at r=4, r=8, and r=16 (Figure `accuracy_vs_rank.png`, `rank_sen
 non-decreasing from r=1 through r=4, with a small dip at r=8 (0.9426) before recovering to
 its maximum at r=16.
 
-Both deltas are small in absolute terms, and in both cases the magnitude of the rank
-effect is comparable to — or smaller than — the seed-to-seed standard deviation observed
-at individual ranks (e.g., SST-2's std at r=8 is 0.0048, nearly as large as the entire
-r=1-to-r=16 change). **The observed rank effect is small relative to seed-to-seed
-variability.** This does not mean rank has *no* effect — the direction of the trend is
-consistently non-negative on both datasets — but the practical magnitude of that effect,
-at least across the ranks tested here, is modest.
+Both deltas are small in absolute terms, but they compare differently with the
+seed-to-seed standard deviation. **On SST-2, the rank effect is within seed noise:** the
++0.0019 change is smaller than the standard deviation at every individual rank
+(0.0026–0.0048). **On AG News, it is not:** the +0.0025 change is more than twice the
+largest per-rank standard deviation (0.0003–0.0009), and every r=16 seed scored higher
+than every r=1 seed. The practical magnitude of the effect, at least across the ranks
+tested here, is modest on both datasets.
 
 ---
 
@@ -305,8 +305,9 @@ full-fine-tuning baseline across both datasets (Section 6, Table 4). Increasing 
 (0.941%). Figure `parameter_efficiency.png` visualizes this directly: both datasets' LoRA
 curves sit in the far-left, low-parameter region of the plot, clustered well below and to
 the left of their respective full-fine-tuning reference points, with a comparatively flat
-accuracy response across nearly two orders of magnitude of parameter-count variation on
-the LoRA side alone.
+accuracy response across the roughly 1.9× range of trainable-parameter counts on the LoRA
+side (the adapters alone grow 16×, but the fixed-size classification head is included in
+every total).
 
 **Practical implication:** for both a simple binary task and a moderately more complex
 four-class task, a very small fraction of the pretrained model's parameters is sufficient
@@ -332,7 +333,7 @@ higher than SST-2's (0.9438), and LoRA closes proportionally less of that larger
 rank-to-rank accuracy spread (max − min across ranks: 0.9433 − 0.9408 = 0.0025) is
 comparable to SST-2's (0.9373 − 0.9346 = 0.0027), and its **per-rank seed variance is
 actually tighter** than SST-2's: AG News's std values range from 0.0003 to 0.0009, while
-SST-2's range from 0.0024 to 0.0053 (Table 3). If the four-class task genuinely required
+SST-2's range from 0.0026 to 0.0048 (Table 3). If the four-class task genuinely required
 more rank capacity to adapt well, this would be expected to show up as a *steeper*
 rank-to-rank accuracy climb on AG News than on SST-2 — instead, both curves are similarly
 flat, and AG News's is, if anything, more stable across seeds.
@@ -373,11 +374,13 @@ The evidence for this conclusion:
   tighter than, SST-2's.
 
 This is stated as an empirical, cautious finding, **not** as a mathematical disproof of the
-hypothesis. The experiments were run with **three seeds per rank per dataset (n=3)**,
-which is sufficient to observe that the rank effect is small relative to seed-to-seed
-noise on this data, but is not a large enough sample to rule out a real, small effect that
-these experiments were underpowered to detect, nor to extrapolate confidently to ranks
-outside the 1–16 range tested, other model scales, or other task types.
+hypothesis. The experiments were run with **three seeds per rank per dataset (n=3)**. On
+SST-2, the rank effect is within seed-to-seed noise. On AG News, it is larger than that
+noise, but at 0.25 percentage points it is still too small to indicate a substantially
+higher rank requirement. Three seeds are not a large enough sample to rule out a real,
+small effect on SST-2 that these experiments were underpowered to detect, nor to
+extrapolate confidently to ranks outside the 1–16 range tested, other model scales, or
+other task types.
 
 ---
 
@@ -549,6 +552,18 @@ documented in `results/tables/summary_tables.md`'s reproducibility notes.
    discount the rank-sensitivity conclusions in Sections 7–10: those conclusions rest on
    *relative* comparisons across ranks and datasets, and a bias applied equally to every
    condition being compared does not, by itself, favor one rank or dataset over another.
+9. **No head-only baseline.** Every LoRA run also trains a classification head of about
+   593k parameters (592,130 for SST-2, 593,668 for AG News). That is about 94% of all
+   trainable parameters at r=1 and about 50% at r=16. Without a run that trains only the
+   head on the frozen backbone, this study cannot say how much of the accuracy comes from
+   the LoRA adapters and how much from the head, especially at low ranks.
+10. **Rank and LoRA scaling change together.** `lora_alpha` was fixed at 16 in every run, so
+    the scaling factor `lora_alpha / r` falls from 16 at r=1 to 1 at r=16. The sweep
+    therefore measures the effect of rank at a fixed alpha, not the effect of rank alone.
+    Separating the two would need a sweep that holds `lora_alpha / r` constant.
+11. **The SST-2 evaluation set is small.** It has 872 examples, so one example is worth about
+    0.11 percentage points, and the 0.19-point gain from r=1 to r=16 is fewer than two
+    examples on average. A difference this small is not evidence of a rank effect on SST-2.
 
 ---
 
@@ -558,8 +573,8 @@ LoRA achieves strong parameter efficiency on both SST-2 and AG News: at rank 1, 
 under 0.51% of the parameters full fine-tuning would update, while reaching within roughly
 0.7–1.4 accuracy points of the full-fine-tuning baseline on both datasets. Increasing rank
 from 1 to 16 produces only marginal further gains — +0.19 percentage points on SST-2 and
-+0.25 percentage points on AG News — and this improvement is small relative to the
-run-to-run variability already present at a single rank. The central hypothesis motivating
++0.25 percentage points on AG News. This improvement is within the run-to-run variability
+at a single rank on SST-2, but larger than it on AG News. The central hypothesis motivating
 the cross-dataset extension of this project — that the more complex four-class AG News task
 would require substantially higher LoRA rank than the binary SST-2 task — is **not
 supported** by these experiments: AG News's rank-sensitivity (rank-to-rank spread and seed

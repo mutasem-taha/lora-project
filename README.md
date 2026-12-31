@@ -282,6 +282,14 @@ lora-project/
   associated seed variance.
 - Only **two classification datasets** (SST-2, AG News) were evaluated.
 - Only **RoBERTa-base** was tested as the backbone model.
+- There is **no head-only baseline**. The classification head is about 94% of the trainable
+  parameters at r=1, so the share of accuracy due to the LoRA adapters is unknown.
+- **Rank and scaling change together**: `lora_alpha` was fixed at 16, so `lora_alpha / r`
+  falls from 16 at r=1 to 1 at r=16.
+- The **best of 3 epochs was chosen on the same data used for the reported score**, so
+  absolute accuracy and F1 values may be slightly optimistic.
+- **SST-2 has only 872 evaluation examples**, so its 0.19-point gain from r=1 to r=16 is
+  fewer than two examples on average.
 - Several runs' recorded training-time fields were affected by host-machine
   sleep/suspend events (see above) and should not be used for timing comparisons.
 
