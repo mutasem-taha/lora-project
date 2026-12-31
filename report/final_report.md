@@ -13,7 +13,7 @@ sentiment classification) and AG News (four-class topic classification). This yi
 30-run experimental matrix (15 SST-2 + 15 AG News LoRA runs), compared against a
 full-fine-tuning baseline for each dataset. The main result is that LoRA is highly
 parameter-efficient on both datasets — r=1 trains only 0.50% of full fine-tuning's
-parameters while reaching within roughly 0.7–1.4 accuracy points of it — and that
+parameters while reaching within roughly 0.8–1.3 accuracy points of it — and that
 increasing rank from 1 to 16 produces only marginal accuracy gains (+0.19 percentage
 points on SST-2, +0.25 on AG News). The proposal's original hypothesis, that the more
 complex four-class AG News task would require substantially higher LoRA rank than the
@@ -299,7 +299,7 @@ parameters by well under 1%. AG News figures are used below as the reference val
 | Full fine-tuning | 124,648,708 | 100% |
 
 Even at the smallest rank tested (r=1), LoRA trains under **0.51%** of the parameters full
-fine-tuning would update, while landing within roughly 0.7–1.4 accuracy points of the
+fine-tuning would update, while landing within roughly 0.8–1.3 accuracy points of the
 full-fine-tuning baseline across both datasets (Section 6, Table 4). Increasing rank
 16-fold, from r=1 to r=16, still keeps trainable parameters under 1% of the full model
 (0.941%). Figure `parameter_efficiency.png` visualizes this directly: both datasets' LoRA
@@ -571,7 +571,7 @@ documented in `results/tables/summary_tables.md`'s reproducibility notes.
 
 LoRA achieves strong parameter efficiency on both SST-2 and AG News: at rank 1, it trains
 under 0.51% of the parameters full fine-tuning would update, while reaching within roughly
-0.7–1.4 accuracy points of the full-fine-tuning baseline on both datasets. Increasing rank
+0.8–1.3 accuracy points of the full-fine-tuning baseline on both datasets. Increasing rank
 from 1 to 16 produces only marginal further gains — +0.19 percentage points on SST-2 and
 +0.25 percentage points on AG News. This improvement is within the run-to-run variability
 at a single rank on SST-2, but larger than it on AG News. The central hypothesis motivating
